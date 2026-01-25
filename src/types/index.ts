@@ -2,63 +2,75 @@
  * Общие типы для расширения
  */
 
-/**
- * Настройки расширения
- */
-export interface Settings {
-  /** Включено ли расширение */
-  enabled: boolean;
-  /** Тема оформления */
-  theme: 'light' | 'dark';
-}
+// Экспортируем типы из messaging.ts
+export type { Settings } from '~/entrypoints/messaging';
 
 /**
- * Типы сообщений между компонентами расширения
+ * Общие константы расширения
  */
-export type MessageType =
-  | 'GET_SETTINGS'
-  | 'UPDATE_SETTINGS'
-  | 'SETTINGS_CHANGED'
-  | 'TOGGLE_EXTENSION'
-  | 'GET_STATUS';
+export const EXTENSION_NAME = 'Workshop Chrome Plugin';
 
 /**
- * Базовое сообщение
+ * Версия расширения
  */
-export interface Message {
-  /** Тип сообщения */
-  type: MessageType;
-  /** Дополнительные данные */
-  data?: unknown;
-}
+export const EXTENSION_VERSION = '1.0.0';
 
 /**
- * Сообщение для получения настроек
+ * Идентификатор хранилища настроек
  */
-export interface GetSettingsMessage extends Message {
-  type: 'GET_SETTINGS';
-}
+export const STORAGE_KEY_SETTINGS = 'settings';
 
 /**
- * Сообщение для обновления настроек
+ * CSS классы для элементов расширения
  */
-export interface UpdateSettingsMessage extends Message {
-  type: 'UPDATE_SETTINGS';
-  settings: Settings;
-}
+export const CSS_CLASSES = {
+  INDICATOR: 'workshop-indicator',
+  INDICATOR_CONTENT: 'workshop-indicator-content',
+  INDICATOR_ICON: 'workshop-indicator-icon',
+  INDICATOR_TEXT: 'workshop-indicator-text',
+  INDICATOR_DISABLED: 'disabled',
+} as const;
 
 /**
- * Сообщение об изменении настроек
+ * Сообщения логирования
  */
-export interface SettingsChangedMessage extends Message {
-  type: 'SETTINGS_CHANGED';
-  settings: Settings;
-}
+export const LOG_MESSAGES = {
+  BACKGROUND_INIT: '[Background] Service Worker запущен',
+  BACKGROUND_INSTALL: '[Background] Расширение установлено',
+  BACKGROUND_UPDATE: '[Background] Расширение обновлено',
+  BACKGROUND_MESSAGE: '[Background] Получено сообщение',
+  BACKGROUND_SETTINGS_CHANGED: '[Background] Настройки изменены',
+
+  CONTENT_INIT: '[Content] Content Script загружен',
+  CONTENT_MESSAGE: '[Content] Получено сообщение',
+  CONTENT_INDICATOR_CLICK: '[Content] Индикатор нажат',
+
+  POPUP_INIT: '[Popup] Инициализация завершена',
+  POPUP_ERROR: '[Popup] Ошибка инициализации',
+
+  OPTIONS_INIT: '[Options] Инициализация завершена',
+  OPTIONS_ERROR: '[Options] Ошибка инициализации',
+  OPTIONS_SAVED: '[Options] Настройки сохранены',
+  OPTIONS_RESET: '[Options] Настройки сброшены',
+
+  STORAGE_ERROR: '[Storage] Ошибка',
+  MESSAGING_ERROR: '[Messaging] Ошибка',
+} as const;
 
 /**
- * Объединение всех типов сообщений
+ * Цвета для тем
  */
-export type ExtensionMessage =
-  | GetSettingsMessage
-  | UpdateSettingsMessage
-  | SettingsChangedMessage;
+export const THEME_COLORS = {
+  light: {
+    background: '#ffffff',
+    text: '#333333',
+    border: '#4a90e2',
+    shadow: 'rgba(0, 0, 0, 0.1)',
+  },
+  dark: {
+    background: '#2d2d2d',
+    text: '#ffffff',
+    border: '#4a90e2',
+    shadow: 'rgba(0, 0, 0, 0.3)',
+  },
+} as const;

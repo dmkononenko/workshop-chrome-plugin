@@ -9,4 +9,13 @@ export default defineConfig({
     permissions: ['storage', 'tabs'],
     host_permissions: ['<all_urls>'],
   },
+  // Настройки для разработки
+  dev: {
+    // Автоматическая перезагрузка при изменении файлов
+    reloadOnConfigChange: true,
+  },
+  // Настройки для сборки
+  runner: {
+    disabled: false,
+  },
 });

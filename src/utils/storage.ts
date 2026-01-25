@@ -1,9 +1,10 @@
 /**
  * Утилиты для работы с хранилищем расширения
+ * Использует browser.storage.local API для работы с хранилищем
  */
 
 import browser from 'webextension-polyfill';
-import type { Settings } from '../types';
+import type { Settings } from '~/types';
 
 /**
  * Значения настроек по умолчанию
@@ -64,16 +65,19 @@ export async function clearStorage(): Promise<void> {
 
 /**
  * Подписывается на изменения в хранилище
+ * Использует browser.storage.onChanged.addListener для отслеживания изменений
  */
 export function onSettingsChanged(
   callback: (newSettings: Settings, oldSettings?: Settings) => void
 ): () => void {
   const listener = (
-    changes: { [key: string]: browser.Storage.StorageChange },
+    changes: { [key: string]: browser.storage.StorageChange },
     areaName: string
   ) => {
     if (areaName === 'local' && changes.settings) {
-      callback(changes.settings.newValue as Settings, changes.settings.oldValue as Settings);
+      const newSettings = changes.settings.newValue as Settings;
+      const oldSettings = changes.settings.oldValue as Settings;
+      callback(newSettings, oldSettings);
     }
   };
 

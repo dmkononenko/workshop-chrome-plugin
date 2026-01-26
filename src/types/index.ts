@@ -2,8 +2,48 @@
  * Общие типы для расширения
  */
 
-// Экспортируем типы из messaging.ts
-export type { Settings } from '~/entrypoints/messaging';
+/**
+ * Приоритет задачи
+ */
+export type Priority = 'low' | 'medium' | 'high';
+
+/**
+ * Задача
+ */
+export interface Task {
+  id: string;
+  title: string;
+  completed: boolean;
+  priority?: Priority;
+  listId: string;
+  createdAt: number;
+}
+
+/**
+ * Список задач
+ */
+export interface TodoList {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+/**
+ * Настройки расширения
+ */
+export interface Settings {
+  enabled: boolean;
+  theme: 'light' | 'dark';
+}
+
+/**
+ * Хранимые данные
+ */
+export interface StoredData {
+  tasks: Task[];
+  lists: TodoList[];
+  activeListId: string;
+}
 
 /**
  * Общие константы расширения
@@ -19,6 +59,26 @@ export const EXTENSION_VERSION = '1.0.0';
  * Идентификатор хранилища настроек
  */
 export const STORAGE_KEY_SETTINGS = 'settings';
+
+/**
+ * Идентификатор хранилища задач
+ */
+export const STORAGE_KEY_TASKS = 'tasks';
+
+/**
+ * Идентификатор хранилища списков
+ */
+export const STORAGE_KEY_LISTS = 'lists';
+
+/**
+ * Идентификатор активного списка
+ */
+export const STORAGE_KEY_ACTIVE_LIST_ID = 'activeListId';
+
+/**
+ * ID списка по умолчанию
+ */
+export const DEFAULT_LIST_ID = 'default';
 
 /**
  * CSS классы для элементов расширения

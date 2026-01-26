@@ -8,6 +8,9 @@ export default defineConfig({
     version: '1.0.0',
     permissions: ['storage', 'tabs'],
     host_permissions: ['<all_urls>'],
+    background: {
+      service_worker: true,
+    },
   },
   // Настройки для разработки
   dev: {

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Workspace - Workshop Chrome Plugin</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: #f5f5f5;
+      color: #333333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .header {
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .task-input-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .task-input:focus {
+      outline: none;
+      border-color: #4a90e2;
+    }
+
+    .task-input::placeholder {
+      color: #666666;
+    }
+
+    .add-task-btn {
+      padding: 12px 24px;
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .add-task-btn:hover {
+      background-color: #357abd;
+    }
+
+    .tasks-container {
+      min-height: 200px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #666666;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 16px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background-color: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      transition: all 0.2s;
+    }
+
+    .task-item:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .task-checkbox.checked {
+      background-color: #4a90e2;
+      border-color: #4a90e2;
+    }
+
+    .task-checkbox.checked::after {
+      content: '✓';
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .task-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+    }
+
+    .delete-task-btn {
+      background: none;
+      border: none;
+      color: #666666;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 18px;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+
+    .task-item:hover .delete-task-btn {
+      opacity: 0.7;
+    }
+
+    .delete-task-btn:hover {
+      opacity: 1;
+      background-color: #f0f0f0;
+      color: #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>📝 To-Do List</h1>
+    </header>
+
+    <div class="task-input-container">
+      <input type="text" class="task-input" id="taskInput" placeholder="Add a new task...">
+      <button class="add-task-btn" id="addTaskBtn">Add</button>
+    </div>
+
+    <div class="tasks-container" id="tasksContainer">
+      <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <div class="empty-state-text">No tasks yet. Add your first task above!</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const STORAGE_KEY_TASKS = 'tasks';
+
+    // State
+    let currentTasks = [];
+
+    // DOM Elements
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const tasksContainer = document.getElementById('tasksContainer');
+
+    // Storage functions
+    async function getFromStorage(key) {
+      return new Promise((resolve) => {
+        chrome.storage.local.get([key], (result) => {
+          resolve(result[key]);
+        });
+      });
+    }
+
+    async function setToStorage(key, value) {
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [key]: value }, () => {
+          resolve();
+        });
+      });
+    }
+
+    // Initialize app
+    async function init() {
+      await loadTasks();
+      renderTasks();
+    }
+
+    // Tasks functions
+    async function loadTasks() {
+      currentTasks = await getFromStorage(STORAGE_KEY_TASKS) || [];
+    }
+
+    async function saveTasks() {
+      await setToStorage(STORAGE_KEY_TASKS, currentTasks);
+    }
+
+    async function addTask() {
+      const title = taskInput.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: crypto.randomUUID(),
+        title,
+        completed: false,
+        createdAt: Date.now()
+      };
+
+      currentTasks.push(newTask);
+      await saveTasks();
+
+      taskInput.value = '';
+      renderTasks();
+    }
+
+    async function toggleTask(id) {
+      const task = currentTasks.find(t => t.id === id);
+      if (task) {
+        task.completed = !task.completed;
+        await saveTasks();
+        renderTasks();
+      }
+    }
+
+    async function deleteTask(id) {
+      currentTasks = currentTasks.filter(t => t.id !== id);
+      await saveTasks();
+      renderTasks();
+    }
+
+    // Render function
+    function renderTasks() {
+      if (currentTasks.length === 0) {
+        tasksContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📝</div>
+            <div class="empty-state-text">No tasks yet. Add your first task above!</div>
+          </div>
+        `;
+        return;
+      }
+
+      // Sort: incomplete first, then by date (newest first)
+      const sortedTasks = [...currentTasks].sort((a, b) => {
+        if (a.completed !== b.completed) {
+          return a.completed ? 1 : -1;
+        }
+        return b.createdAt - a.createdAt;
+      });
+
+      tasksContainer.innerHTML = '';
+
+      sortedTasks.forEach(task => {
+        const taskItem = document.createElement('div');
+        taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+
+        const checkbox = document.createElement('div');
+        checkbox.className = `task-checkbox ${task.completed ? 'checked' : ''}`;
+        checkbox.onclick = () => toggleTask(task.id);
+        taskItem.appendChild(checkbox);
+
+        const content = document.createElement('div');
+        content.className = 'task-content';
+
+        const text = document.createElement('span');
+        text.className = 'task-text';
+        text.textContent = task.title;
+        content.appendChild(text);
+
+        taskItem.appendChild(content);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-task-btn';
+        deleteBtn.innerHTML = '×';
+        deleteBtn.title = 'Delete task';
+        deleteBtn.onclick = () => deleteTask(task.id);
+        taskItem.appendChild(deleteBtn);
+
+        tasksContainer.appendChild(taskItem);
+      });
+    }
+
+    // Event listeners
+    addTaskBtn.onclick = addTask;
+
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // Initialize
+    init();
+  </script>
+</body>
+</html>

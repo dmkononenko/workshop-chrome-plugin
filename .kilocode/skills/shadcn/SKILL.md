@@ -1,3 +1,8 @@
+---
+name: shadcn
+description: This is skill for ability to work with shadcn components
+---
+
 # shadcn/ui Правила использования
 
 ## Обзор

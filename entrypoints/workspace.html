@@ -4,6 +4,46 @@
   <meta charset="UTF-8" />
   <title>Workspace - Workshop Chrome Plugin</title>
   <style>
+    :root {
+      --bg-primary: #f5f5f5;
+      --bg-secondary: #ffffff;
+      --bg-input: #ffffff;
+      --bg-hover: #f0f0f0;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --text-placeholder: #666666;
+      --border-color: #e0e0e0;
+      --border-focus: #4a90e2;
+      --btn-primary: #4a90e2;
+      --btn-primary-hover: #357abd;
+      --shadow-color: rgba(0, 0, 0, 0.1);
+      --shadow-hover: rgba(0, 0, 0, 0.1);
+      --delete-hover-bg: #f0f0f0;
+      --delete-hover-color: #ef4444;
+      --checkbox-bg: #4a90e2;
+      --empty-state-color: #666666;
+    }
+
+    body.dark-theme {
+      --bg-primary: #1a1a1a;
+      --bg-secondary: #2d2d2d;
+      --bg-input: #3a3a3a;
+      --bg-hover: #404040;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --text-placeholder: #888888;
+      --border-color: #404040;
+      --border-focus: #4a90e2;
+      --btn-primary: #4a90e2;
+      --btn-primary-hover: #5a9ff2;
+      --shadow-color: rgba(0, 0, 0, 0.4);
+      --shadow-hover: rgba(0, 0, 0, 0.3);
+      --delete-hover-bg: #404040;
+      --delete-hover-color: #ff6b6b;
+      --checkbox-bg: #4a90e2;
+      --empty-state-color: #a0a0a0;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -12,31 +52,59 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background-color: #f5f5f5;
-      color: #333333;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       padding: 40px;
+      transition: background-color 0.3s, color 0.3s;
     }
 
     .container {
       max-width: 800px;
       margin: 0 auto;
-      background: white;
+      background: var(--bg-secondary);
       border-radius: 12px;
       padding: 40px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 10px var(--shadow-color);
+      transition: background-color 0.3s, box-shadow 0.3s;
     }
 
     .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       margin-bottom: 30px;
     }
 
     .header h1 {
       font-size: 28px;
       font-weight: 700;
-      color: #333;
+      color: var(--text-primary);
+    }
+
+    .theme-toggle-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-primary);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-focus);
+    }
+
+    .theme-icon {
+      font-size: 18px;
     }
 
     .task-input-container {
@@ -48,24 +116,26 @@
     .task-input {
       flex: 1;
       padding: 12px 16px;
-      border: 1px solid #e0e0e0;
+      border: 1px solid var(--border-color);
       border-radius: 8px;
       font-size: 15px;
-      transition: border-color 0.2s;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      transition: border-color 0.2s, background-color 0.3s;
     }
 
     .task-input:focus {
       outline: none;
-      border-color: #4a90e2;
+      border-color: var(--border-focus);
     }
 
     .task-input::placeholder {
-      color: #666666;
+      color: var(--text-placeholder);
     }
 
     .add-task-btn {
       padding: 12px 24px;
-      background-color: #4a90e2;
+      background-color: var(--btn-primary);
       color: white;
       border: none;
       border-radius: 8px;
@@ -76,7 +146,7 @@
     }
 
     .add-task-btn:hover {
-      background-color: #357abd;
+      background-color: var(--btn-primary-hover);
     }
 
     .tasks-container {
@@ -86,7 +156,7 @@
     .empty-state {
       text-align: center;
       padding: 60px 20px;
-      color: #666666;
+      color: var(--empty-state-color);
     }
 
     .empty-state-icon {
@@ -104,15 +174,15 @@
       align-items: center;
       gap: 12px;
       padding: 14px 16px;
-      background-color: #ffffff;
-      border: 1px solid #e0e0e0;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
       border-radius: 10px;
       margin-bottom: 10px;
       transition: all 0.2s;
     }
 
     .task-item:hover {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 8px var(--shadow-hover);
     }
 
     .task-item.completed .task-text {
@@ -124,7 +194,7 @@
       width: 20px;
       height: 20px;
       min-width: 20px;
-      border: 2px solid #e0e0e0;
+      border: 2px solid var(--border-color);
       border-radius: 6px;
       cursor: pointer;
       display: flex;
@@ -134,8 +204,8 @@
     }
 
     .task-checkbox.checked {
-      background-color: #4a90e2;
-      border-color: #4a90e2;
+      background-color: var(--checkbox-bg);
+      border-color: var(--checkbox-bg);
     }
 
     .task-checkbox.checked::after {
@@ -159,7 +229,7 @@
     .delete-task-btn {
       background: none;
       border: none;
-      color: #666666;
+      color: var(--text-secondary);
       cursor: pointer;
       padding: 6px;
       border-radius: 6px;
@@ -174,8 +244,8 @@
 
     .delete-task-btn:hover {
       opacity: 1;
-      background-color: #f0f0f0;
-      color: #ef4444;
+      background-color: var(--delete-hover-bg);
+      color: var(--delete-hover-color);
     }
   </style>
 </head>
@@ -183,6 +253,10 @@
   <div class="container">
     <header class="header">
       <h1>📝 To-Do List</h1>
+      <button class="theme-toggle-btn" id="themeToggleBtn">
+        <span class="theme-icon" id="themeIcon">🌙</span>
+        <span id="themeText">Dark</span>
+      </button>
     </header>
 
     <div class="task-input-container">
@@ -200,14 +274,17 @@
 
   <script type="module">
     const STORAGE_KEY_TASKS = 'tasks';
+    const STORAGE_KEY_SETTINGS = 'settings';
 
     // State
     let currentTasks = [];
+    let currentTheme = 'light';
 
     // DOM Elements
     const taskInput = document.getElementById('taskInput');
     const addTaskBtn = document.getElementById('addTaskBtn');
     const tasksContainer = document.getElementById('tasksContainer');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
 
     // Storage functions
     async function getFromStorage(key) {
@@ -226,8 +303,38 @@
       });
     }
 
+    // Theme functions
+    async function loadTheme() {
+      const settings = await getFromStorage(STORAGE_KEY_SETTINGS);
+      currentTheme = settings?.theme || 'light';
+      applyTheme(currentTheme);
+    }
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.body.classList.add('dark-theme');
+        document.getElementById('themeIcon').textContent = '☀️';
+        document.getElementById('themeText').textContent = 'Light';
+      } else {
+        document.body.classList.remove('dark-theme');
+        document.getElementById('themeIcon').textContent = '🌙';
+        document.getElementById('themeText').textContent = 'Dark';
+      }
+    }
+
+    async function toggleTheme() {
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      currentTheme = newTheme;
+
+      const settings = await getFromStorage(STORAGE_KEY_SETTINGS) || {};
+      await setToStorage(STORAGE_KEY_SETTINGS, { ...settings, theme: newTheme });
+
+      applyTheme(newTheme);
+    }
+
     // Initialize app
     async function init() {
+      await loadTheme();
       await loadTasks();
       renderTasks();
     }
@@ -328,6 +435,7 @@
 
     // Event listeners
     addTaskBtn.onclick = addTask;
+    themeToggleBtn.onclick = toggleTheme;
 
     taskInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') addTask();

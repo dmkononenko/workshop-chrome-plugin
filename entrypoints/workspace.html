@@ -449,13 +449,15 @@
 
     async function cyclePriority(id) {
       const task = currentTasks.find(t => t.id === id);
-      if (task) {
-        const currentPriority = task.priority || 'medium';
-        const newPriority = getNextPriority(currentPriority);
-        task.priority = newPriority;
-        await saveTasks();
-        renderTasks();
+      if (!task) {
+        console.warn(`Task with id ${id} not found`);
+        return;
       }
+      const currentPriority = task.priority || 'medium';
+      const newPriority = getNextPriority(currentPriority);
+      task.priority = newPriority;
+      await saveTasks();
+      renderTasks();
     }
 
     // Render function
@@ -507,7 +509,7 @@
         taskItem.appendChild(content);
 
         const priorityBtn = document.createElement('button');
-        priorityBtn.className = 'delete-task-btn';
+        priorityBtn.className = 'priority-btn';
         priorityBtn.innerHTML = getPriorityIcon(priority);
         priorityBtn.title = `Priority: ${priority}. Click to change.`;
         priorityBtn.onclick = () => cyclePriority(task.id);

@@ -185,6 +185,14 @@
       box-shadow: 0 2px 8px var(--shadow-hover);
     }
 
+    .task-item.priority-highest {
+      border-left: 3px solid #ef4444;
+    }
+
+    .task-item.priority-high {
+      border-left: 3px solid #f59e0b;
+    }
+
     .task-item.completed .task-text {
       text-decoration: line-through;
       opacity: 0.6;
@@ -276,6 +284,61 @@
     const STORAGE_KEY_TASKS = 'tasks';
     const STORAGE_KEY_SETTINGS = 'settings';
 
+    // Priority constants
+    const PRIORITY_PREFIXES = {
+      HIGHEST: '!!',
+      HIGH: '!',
+    };
+
+    const PRIORITY_ORDER = ['medium', 'high', 'highest'];
+
+    const PRIORITY_COLORS = {
+      highest: '3px solid #ef4444',
+      high: '3px solid #f59e0b',
+      medium: 'none',
+    };
+
+    // Priority utilities
+    function parsePriority(title) {
+      const trimmed = title.trim();
+
+      if (trimmed.startsWith(PRIORITY_PREFIXES.HIGHEST)) {
+        return {
+          priority: 'highest',
+          cleanTitle: trimmed.slice(PRIORITY_PREFIXES.HIGHEST.length).trim(),
+        };
+      }
+
+      if (trimmed.startsWith(PRIORITY_PREFIXES.HIGH)) {
+        return {
+          priority: 'high',
+          cleanTitle: trimmed.slice(PRIORITY_PREFIXES.HIGH.length).trim(),
+        };
+      }
+
+      return {
+        priority: 'medium',
+        cleanTitle: trimmed,
+      };
+    }
+
+    function addPriorityPrefix(title, priority) {
+      switch (priority) {
+        case 'highest':
+          return `${PRIORITY_PREFIXES.HIGHEST} ${title}`;
+        case 'high':
+          return `${PRIORITY_PREFIXES.HIGH} ${title}`;
+        case 'medium':
+          return title;
+      }
+    }
+
+    function getNextPriority(currentPriority) {
+      const currentIndex = PRIORITY_ORDER.indexOf(currentPriority);
+      const nextIndex = (currentIndex + 1) % PRIORITY_ORDER.length;
+      return PRIORITY_ORDER[nextIndex];
+    }
+
     // State
     let currentTasks = [];
     let currentTheme = 'light';
@@ -352,9 +415,12 @@
       const title = taskInput.value.trim();
       if (!title) return;
 
+      const { priority, cleanTitle } = parsePriority(title);
+
       const newTask = {
         id: crypto.randomUUID(),
-        title,
+        title: cleanTitle,
+        priority,
         completed: false,
         createdAt: Date.now()
       };
@@ -381,6 +447,17 @@
       renderTasks();
     }
 
+    async function cyclePriority(id) {
+      const task = currentTasks.find(t => t.id === id);
+      if (task) {
+        const currentPriority = task.priority || 'medium';
+        const newPriority = getNextPriority(currentPriority);
+        task.priority = newPriority;
+        await saveTasks();
+        renderTasks();
+      }
+    }
+
     // Render function
     function renderTasks() {
       if (currentTasks.length === 0) {
@@ -393,8 +470,14 @@
         return;
       }
 
-      // Sort: incomplete first, then by date (newest first)
+      // Sort: by priority (highest first), then incomplete first, then by date (newest first)
+      const priorityValue = { highest: 3, high: 2, medium: 1 };
       const sortedTasks = [...currentTasks].sort((a, b) => {
+        const aPriority = priorityValue[a.priority || 'medium'];
+        const bPriority = priorityValue[b.priority || 'medium'];
+        if (aPriority !== bPriority) {
+          return bPriority - aPriority;
+        }
         if (a.completed !== b.completed) {
           return a.completed ? 1 : -1;
         }
@@ -405,7 +488,8 @@
 
       sortedTasks.forEach(task => {
         const taskItem = document.createElement('div');
-        taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+        const priority = task.priority || 'medium';
+        taskItem.className = `task-item priority-${priority} ${task.completed ? 'completed' : ''}`;
 
         const checkbox = document.createElement('div');
         checkbox.className = `task-checkbox ${task.completed ? 'checked' : ''}`;
@@ -422,6 +506,13 @@
 
         taskItem.appendChild(content);
 
+        const priorityBtn = document.createElement('button');
+        priorityBtn.className = 'delete-task-btn';
+        priorityBtn.innerHTML = getPriorityIcon(priority);
+        priorityBtn.title = `Priority: ${priority}. Click to change.`;
+        priorityBtn.onclick = () => cyclePriority(task.id);
+        taskItem.appendChild(priorityBtn);
+
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'delete-task-btn';
         deleteBtn.innerHTML = '×';
@@ -431,6 +522,17 @@
 
         tasksContainer.appendChild(taskItem);
       });
+    }
+
+    function getPriorityIcon(priority) {
+      switch (priority) {
+        case 'highest':
+          return '🔴';
+        case 'high':
+          return '🟡';
+        case 'medium':
+          return '⚪';
+      }
     }
 
     // Event listeners

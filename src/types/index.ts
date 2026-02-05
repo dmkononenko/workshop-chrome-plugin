@@ -5,7 +5,7 @@
 /**
  * Приоритет задачи
  */
-export type Priority = 'low' | 'medium' | 'high';
+export type Priority = 'medium' | 'high' | 'highest';
 
 /**
  * Задача

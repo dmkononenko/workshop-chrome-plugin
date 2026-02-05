@@ -1,110 +1,49 @@
 /**
  * Утилиты для работы с сообщениями между компонентами расширения
+ * Использует browser.runtime.sendMessage API для работы с сообщениями
  */
 
 import browser from 'webextension-polyfill';
-import type { ExtensionMessage, Settings } from '../types';
+import type { Settings } from '~/types';
 
 /**
- * Отправляет сообщение в background script
+ * Отправляет сообщение в background script для получения настроек
  */
-export async function sendMessage<T = unknown>(
-  message: ExtensionMessage
-): Promise<T> {
-  try {
-    const response = await browser.runtime.sendMessage(message);
-    return response as T;
-  } catch (error) {
-    console.error('[Messaging] Ошибка отправки сообщения:', error);
-    throw error;
-  }
+export async function getSettings(): Promise<Settings> {
+  const response = await browser.runtime.sendMessage({ type: 'getSettings' });
+  return response as Settings;
 }
 
 /**
- * Отправляет сообщение конкретной вкладке
+ * Отправляет сообщение в background script для обновления настроек
  */
-export async function sendMessageToTab<T = unknown>(
-  tabId: number,
-  message: ExtensionMessage
-): Promise<T> {
-  try {
-    const response = await browser.tabs.sendMessage(tabId, message);
-    return response as T;
-  } catch (error) {
-    console.error('[Messaging] Ошибка отправки сообщения вкладке:', error);
-    throw error;
-  }
+export async function updateSettings(settings: Settings): Promise<{ success: boolean }> {
+  const response = await browser.runtime.sendMessage({ type: 'updateSettings', data: settings });
+  return response as { success: boolean };
 }
 
 /**
- * Подписывается на сообщения от других компонентов
+ * Подписывается на сообщения об изменении настроек
  */
-export function onMessage<T = unknown>(
-  callback: (message: ExtensionMessage, sender: browser.Runtime.MessageSender) => T | Promise<T>
+export function onSettingsChanged(
+  callback: (settings: Settings) => void
 ): () => void {
-  const listener = (
-    message: unknown,
-    sender: browser.Runtime.MessageSender,
-    sendResponse: (response?: unknown) => void
-  ) => {
-    const result = callback(message as ExtensionMessage, sender);
-
-    // Если результат - Promise, ждём его завершения
-    if (result instanceof Promise) {
-      result.then((value) => sendResponse(value)).catch((error) => {
-        console.error('[Messaging] Ошибка обработки сообщения:', error);
-        sendResponse({ error: error.message });
-      });
-      return true; // Указываем, что ответ будет асинхронным
+  const listener = (message: any) => {
+    if (message.type === 'settingsChanged') {
+      callback(message.data);
     }
-
-    sendResponse(result);
-    return true;
   };
 
-  // @ts-ignore - webextension-polyfill типы несовместимы с TypeScript
   browser.runtime.onMessage.addListener(listener);
 
-  // Возвращает функцию для отписки
   return () => {
-    // @ts-ignore - webextension-polyfill типы несовместимы с TypeScript
     browser.runtime.onMessage.removeListener(listener);
   };
 }
 
 /**
- * Создаёт обработчик сообщений для background script
+ * Отправляет сообщение об изменении настроек конкретной вкладке
  */
-export function createMessageHandler(
-  handlers: Partial<{
-    [K in ExtensionMessage['type']]: (
-      message: Extract<ExtensionMessage, { type: K }>,
-      sender: browser.Runtime.MessageSender
-    ) => unknown | Promise<unknown>;
-  }>
-): void {
-  // @ts-ignore - webextension-polyfill типы несовместимы с TypeScript
-  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    const handler = handlers[(message as ExtensionMessage).type as ExtensionMessage['type']];
-
-    if (handler) {
-      const result = handler(message as any, sender);
-
-      if (result instanceof Promise) {
-        result
-          .then((value) => sendResponse(value))
-          .catch((error) => {
-            console.error('[Messaging] Ошибка в обработчике:', error);
-            sendResponse({ error: error.message });
-          });
-        return true;
-      }
-
-      sendResponse(result);
-      return true;
-    }
-
-    console.warn('[Messaging] Неизвестный тип сообщения:', (message as ExtensionMessage).type);
-    return false;
-  });
+export async function sendSettingsChangedToTab(tabId: number, settings: Settings): Promise<void> {
+  await browser.tabs.sendMessage(tabId, { type: 'settingsChanged', data: settings });
 }
